@@ -1,4 +1,5 @@
 import os
+import re
 import time
 import json
 import logging
@@ -6,8 +7,8 @@ import hashlib
 import psycopg2
 import requests
 import traceback
-from datetime import datetime,timedelta
 from dotenv import load_dotenv
+from datetime import datetime,timedelta
 load_dotenv()
 logger = logging.getLogger("ElectionLogger")
 logger.setLevel(logging.DEBUG)
@@ -19,34 +20,56 @@ HEADERS = {
     "User-Agent": "ElectionResultsMonitor/1.0 (contact: micpowers98@proton.me)"
 }
 
+STATE_ABBREVIATIONS:list[str] = [
+    "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA", 
+    "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", 
+    "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", 
+    "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", 
+    "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY"
+]
+
 class AP:
-    def __init__(self,skip_metadata=False):
+    def __init__(self,election_date:datetime):
         self.metadata = None
         self.progress = None
-
-        self.metadata_link:str = os.getenv("METADATA_LINK","")
-        self.progress_link:str = os.getenv("PROGRESS_LINK","")
+        self.election_date = election_date
+        
+        self.metadata_link:str = self.get_actual_link(base_link=os.getenv("METADATA_LINK",""))
+        self.progress_link:str = self.get_actual_link(base_link=os.getenv("PROGRESS_LINK",""))
 
         self.session = requests.Session()
         self.session.headers.update(HEADERS)
 
-        self.connection_params = {
-                'dbname': os.getenv("DATABASE"),
-                'user': os.getenv("SQL_USERNAME"),
-                'password': os.getenv("SQL_PASSWORD"),
-                'host': os.getenv("HOST"),
-                'port': os.getenv("PORT")
-            }
-        self.connection = psycopg2.connect(**self.connection_params)
-        self.cursor = self.connection.cursor()
-
-        self.get_metadata(skip_metadata)
+        self.get_metadata()
         self.get_progress()
+
+    def get_actual_link(self,base_link:str):
+        return base_link.replace(
+            "data-live/****-**-**",
+            f"data-live/{self.election_date.strftime('%Y')}-{self.election_date.strftime('%m')}-{self.election_date.strftime('%d')}"
+        )
+
+    def get_detail_link(self,
+        base_link:str,
+        state_postal:str,
+        race_id:str
+    ):
+        link = base_link.replace(
+            "data-live/****-**-**",
+            f"data-live/{self.election_date.strftime('%Y')}-{self.election_date.strftime('%m')}-{self.election_date.strftime('%d')}"
+        ).replace(
+            "/**/",
+            f"/{state_postal.upper()}/"
+        ).replace(
+            "***********/detail",
+            f"{race_id}/detail"
+        )
+        self.detail_link = link
 
     def upload_metadata(self,**kwargs):
         try:
             self.cursor.execute(f"""
-                CALL {os.getenv("HDR_SP","")}(
+                CALL {os.getenv("METADATA_SP","").replace("\\","")}(
                     %s::varchar,
                     %s::varchar,
                     %s::varchar,
@@ -81,14 +104,15 @@ class AP:
                 )
             )
             self.connection.commit()
-        except psycopg2.Error:
-            logger.error(f"""{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}|ERROR|{traceback.format_exc()}""")
+        except Exception as e:
+            self.rollback_postgresql()
+            logger.error(f"""{datetime.now().isoformat()}|ERROR|{traceback.format_exc().replace("\n"," ")}""")
 
     def upload_progress(self,**kwargs):
         try:
             self.cursor.execute(
-                """
-                CALL public."Race_DTL_Upsert"(
+                f"""
+                CALL {os.getenv("PROGRESS_SP","").replace("\\","")}(
                     %s::varchar,
                     %s::varchar,
                     %s::varchar,
@@ -125,7 +149,6 @@ class AP:
                     %s::integer,
                     %s::integer,
                     %s::double precision,
-                    %s::text,
                     %s::varchar
                 )
                 """,
@@ -170,19 +193,19 @@ class AP:
                     kwargs.get("candidate3EarlyVoteTotal"),
                     kwargs.get("candidate3VotePct"),
 
-                    kwargs.get("rawAPData"),
                     kwargs.get("rawAPDataHash")
                 )
             )
             self.connection.commit()
-        except psycopg2.Error:
-            logger.error(f"""{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}|ERROR|{traceback.format_exc()}""")
+        except Exception as e:
+            self.rollback_postgresql()
+            logger.error(f"""{datetime.now().isoformat()}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
 
     def upload_candidates(self,**kwargs):
         try:
             self.cursor.execute(
-                """
-                CALL public."Candidates_Upsert"(
+                f"""
+                CALL {os.getenv("CANDIDATES_SP","").replace("\\","")}(
                     %s::varchar,
                     %s::varchar,
                     %s::varchar,
@@ -200,12 +223,62 @@ class AP:
             )
 
             self.connection.commit()
-        except psycopg2.Error:
-            logger.error(f"""{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}|ERROR|{traceback.format_exc()}""")
+        except Exception as e:
+            self.rollback_postgresql()
+            logger.error(f"""{datetime.now().isoformat()}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
 
-    def get_metadata(self,skip_metadata:bool):
-        if skip_metadata:
-            return
+    def upload_details(self,**kwargs):
+        try:
+            self.cursor.execute(
+                f"""
+                CALL {os.getenv("DETAIL_SP","").replace("\\","")}(
+                    %s::varchar,
+                    %s::varchar,
+                    %s::varchar,
+                    %s::varchar,
+                    %s::timestamp,
+                    %s::timestamp,
+                    %s::varchar,
+                    %s::integer,
+                    %s::double precision,
+                    %s::varchar,
+                    %s::integer,
+                    %s::double precision,
+                    %s::varchar,
+                    %s::integer,
+                    %s::double precision,
+                    %s::varchar
+                )
+                """,
+                (
+                    kwargs.get("raceID"),
+                    kwargs.get("statePostal"),
+                    kwargs.get("reportingunitName") or "SUMMARY",
+                    kwargs.get("reportingunitID") or "9999999",
+                    kwargs.get("pollClosingTime"),
+                    kwargs.get("lastUpdated"),
+
+                    kwargs.get("candidate1ID"),
+                    kwargs.get("candidate1VoteCount"),
+                    kwargs.get("candidate1VotePct"),
+
+                    kwargs.get("candidate2ID"),
+                    kwargs.get("candidate2VoteCount"),
+                    kwargs.get("candidate2VotePct"),
+
+                    kwargs.get("candidate3ID"),
+                    kwargs.get("candidate3VoteCount"),
+                    kwargs.get("candidate3VotePct"),
+
+                    kwargs.get("rawAPDataHash")
+                )
+            )
+            self.connection.commit()
+        except Exception as e:
+            self.rollback_postgresql()
+            logger.error(f"""{datetime.now().isoformat()}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
+
+    def get_metadata(self):
         try:
             r = self.session.get(
                 self.metadata_link,
@@ -227,13 +300,19 @@ class AP:
         except requests.exceptions.JSONDecodeError:
             logger.error(
                 f"{datetime.now().isoformat()}|ERROR|"
-                f"{traceback.format_exc()}"
+                f"{traceback.format_exc().replace('\n',' ')}"
             )
 
         except requests.exceptions.RequestException:
             logger.error(
                 f"{datetime.now().isoformat()}|ERROR|"
-                f"{traceback.format_exc()}"
+                f"{traceback.format_exc().replace('\n',' ')}"
+            )
+        
+        except:
+            logger.error(
+                f"{datetime.now().isoformat()}|ERROR|"
+                f"{traceback.format_exc().replace('\n',' ')}"
             )
 
     def get_progress(self):
@@ -258,27 +337,75 @@ class AP:
         except requests.exceptions.JSONDecodeError:
             logger.error(
                 f"{datetime.now().isoformat()}|ERROR|"
-                f"{traceback.format_exc()}"
+                f"{traceback.format_exc().replace('\n',' ')}"
             )
 
-        except requests.exceptions.RequestException:
+        except:
             logger.error(
                 f"{datetime.now().isoformat()}|ERROR|"
-                f"{traceback.format_exc()}"
+                f"{traceback.format_exc().replace('\n',' ')}"
             )
 
-    def close(self):
+    def get_details(self):
+        try:
+            r = self.session.get(
+                self.detail_link,
+                timeout=30
+            )
+
+            if r.status_code == 429:
+                retry_after = r.headers.get("Retry-After")
+
+                logger.warning(
+                    f"{datetime.now().isoformat()}|"
+                    f"AP returned 429|Retry-After={retry_after}"
+                )
+                return
+
+            r.raise_for_status()
+            self.details = r.json()
+
+        except requests.exceptions.JSONDecodeError:
+            logger.error(
+                f"{datetime.now().isoformat()}|ERROR|"
+                f"{traceback.format_exc().replace('\n',' ')}"
+            )
+
+        except:
+            logger.error(
+                f"{datetime.now().isoformat()}|ERROR|"
+                f"{traceback.format_exc().replace('\n',' ')}"
+            )
+
+    def open_postgresql(self):
+        self.connection_params = {
+                'dbname': os.getenv("DATABASE"),
+                'user': os.getenv("SQL_USERNAME"),
+                'password': os.getenv("SQL_PASSWORD"),
+                'host': os.getenv("HOST"),
+                'port': os.getenv("PORT")
+            }
+        self.connection = psycopg2.connect(**self.connection_params)
+        self.cursor = self.connection.cursor()
+
+    def rollback_postgresql(self):
+        try:
+            if self.connection and not self.connection.closed:
+                self.connection.rollback()
+        except Exception:
+            logger.error(f"POSTGRESQL ROLLBACK ERROR: {traceback.format_exc().replace('\n',' ')}")
+
+    def close_postgresql(self):
         try:
             self.cursor.close()
         finally:
             self.connection.close()
             self.session.close()
 
-
 def main():
     from logging.handlers import TimedRotatingFileHandler
     file_handler = TimedRotatingFileHandler(
-        "/opt/election/app.log",
+        os.getenv("LOG_ABSOLUTE_PATH"),
         when="midnight",
         interval=1,
         backupCount=90
@@ -299,15 +426,13 @@ def main():
         logger.info(f"""{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}|INFO|Process started too soon. Extraction start date is {start_datetime.strftime("%Y-%m-%d")} 00:00:00. Needs to sleep for {int(total_sleep_days)} days, {inner_sleep_hours} hours, {inner_sleep_minutes} minutes and {inner_sleep_seconds} seconds.""")
         time.sleep(total_sleep_seconds)
     current_datetime:datetime = datetime.now()
-    ap = AP()
-    last_metadata_read = time.time()
+    ap = AP(election_date=datetime.strptime(os.getenv("ELECTION_DATE"),"%Y-%m-%d"))
 
     while current_datetime >= start_datetime and current_datetime < end_datetime:
         start = time.time()
-        if time.time() - last_metadata_read >= 900:
-            ap.get_metadata(skip_metadata=False)
-            last_metadata_read = time.time()
+        ap.get_metadata()
         ap.get_progress()
+        ap.open_postgresql()
 
         for key,item in ap.metadata.items():
             if "9999" in key:
@@ -339,7 +464,7 @@ def main():
                         party=candidate_value.get("party","Unknown")
                     )
             except Exception:
-                logger.error(f"""{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}|ERROR|{traceback.format_exc()}""")
+                logger.error(f"""{datetime.now().isoformat()}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
 
         for key,item in ap.progress.items():
             if "9999" in key:
@@ -389,17 +514,52 @@ def main():
                     candidate3EarlyVoteTotal=candidates[2].get("advanceTotal",None) if len_candidates >= 3 else None,
                     candidate3VotePct=candidates[2].get("votePct",None) if len_candidates >= 3 else None,
 
-                    rawAPData=rawData,
                     rawAPDataHash=hashlib.sha3_512(rawData.encode()).hexdigest()
                 )
             except Exception:
-                logger.error(f"""{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}|ERROR|{traceback.format_exc()}""")
+                logger.error(f"""{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
 
+        for key in ap.progress.keys():
+            state_abbreviation = re.sub(r"\d","",key).upper()
+            ap.get_detail_link(
+                base_link=os.getenv("DETAIL_LINK"),
+                state_postal=state_abbreviation,
+                race_id=key
+            )
+            ap.get_details()
+            for detail_key, detail_item in ap.details.items():
+                rawDetailData = json.dumps(detail_item)
+                detail_candidates = detail_item.get("candidates")
+                len_detail_candidates = len(detail_candidates)
+                ap.upload_details(
+                    raceID=key,
+                    statePostal=state_abbreviation,
+                    reportingunitName=detail_item.get("reportingunitName"),
+                    reportingunitID=detail_item.get("reportingunitID"),
+                    pollClosingTime=detail_item.get("pollClosingTime"),
+                    lastUpdated=detail_item.get("lastUpdated"),
+
+                    candidate1ID=detail_candidates[0].get("candidateID",None) if len_detail_candidates >= 1 else None,
+                    candidate1VoteCount=detail_candidates[0].get("voteCount",None) if len_detail_candidates >= 1 else None,
+                    candidate1VotePct=detail_candidates[0].get("votePct",None) if len_detail_candidates >= 1 else None,
+
+                    candidate2ID=detail_candidates[1].get("candidateID",None) if len_detail_candidates >= 2 else None,
+                    candidate2VoteCount=detail_candidates[1].get("voteCount",None) if len_detail_candidates >= 2 else None,
+                    candidate2VotePct=detail_candidates[1].get("votePct",None) if len_detail_candidates >= 2 else None,
+
+                    candidate3ID=detail_candidates[2].get("candidateID",None) if len_detail_candidates >= 3 else None,
+                    candidate3VoteCount=detail_candidates[2].get("voteCount",None) if len_detail_candidates >= 3 else None,
+                    candidate3VotePct=detail_candidates[2].get("votePct",None) if len_detail_candidates >= 3 else None,
+
+                    rawAPDataHash=hashlib.sha3_512(rawDetailData.encode()).hexdigest()
+                )
+
+        ap.close_postgresql()
         logger.info(f"""{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}|INFO|Election data successfully updated""")
         end = time.time()
         time.sleep(max(10,60 - (end - start)))
         current_datetime:datetime = datetime.now()
-    ap.close()
+    ap.close_postgresql()
 
 if __name__ == "__main__":
     main()
