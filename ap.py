@@ -20,14 +20,6 @@ HEADERS = {
     "User-Agent": "ElectionResultsMonitor/1.0 (contact: micpowers98@proton.me)"
 }
 
-STATE_ABBREVIATIONS:list[str] = [
-    "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA", 
-    "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD", 
-    "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", 
-    "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", 
-    "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY"
-]
-
 class AP:
     def __init__(self,election_date:datetime):
         self.metadata = None
@@ -462,48 +454,51 @@ class AP:
                     rawAPDataHash=hashlib.sha3_512(rawData.encode()).hexdigest()
                 )
             except Exception:
-                logger.error(f"""{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
+                logger.error(f"""{datetime.now().isoformat()}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
 
     def process_all_details(self):
-        for key in self.progress.keys():
-            if(
-                os.getenv("PRESIDENTIAL_DETAILS_ONLY").lower()=="true" and 
-                not(re.search(r"[A-Z]{2}0$",key.upper()))
-            ):
-                continue
-            state_abbreviation = re.sub(r"\d","",key).upper()
-            self.get_detail_link(
-                base_link=os.getenv("DETAIL_LINK"),
-                state_postal=state_abbreviation,
-                race_id=key
-            )
-            self.get_details()
-            for detail_key, detail_item in self.details.items():
-                rawDetailData = json.dumps(detail_item)
-                detail_candidates = detail_item.get("candidates")
-                len_detail_candidates = len(detail_candidates)
-                self.upload_details(
-                    raceID=key,
-                    statePostal=state_abbreviation,
-                    reportingunitName=detail_item.get("reportingunitName"),
-                    reportingunitID=detail_item.get("reportingunitID"),
-                    pollClosingTime=detail_item.get("pollClosingTime"),
-                    lastUpdated=detail_item.get("lastUpdated"),
-
-                    candidate1ID=detail_candidates[0].get("candidateID",None) if len_detail_candidates >= 1 else None,
-                    candidate1VoteCount=detail_candidates[0].get("voteCount",None) if len_detail_candidates >= 1 else None,
-                    candidate1VotePct=detail_candidates[0].get("votePct",None) if len_detail_candidates >= 1 else None,
-
-                    candidate2ID=detail_candidates[1].get("candidateID",None) if len_detail_candidates >= 2 else None,
-                    candidate2VoteCount=detail_candidates[1].get("voteCount",None) if len_detail_candidates >= 2 else None,
-                    candidate2VotePct=detail_candidates[1].get("votePct",None) if len_detail_candidates >= 2 else None,
-
-                    candidate3ID=detail_candidates[2].get("candidateID",None) if len_detail_candidates >= 3 else None,
-                    candidate3VoteCount=detail_candidates[2].get("voteCount",None) if len_detail_candidates >= 3 else None,
-                    candidate3VotePct=detail_candidates[2].get("votePct",None) if len_detail_candidates >= 3 else None,
-
-                    rawAPDataHash=hashlib.sha3_512(rawDetailData.encode()).hexdigest()
+        try:
+            for key in self.progress.keys():
+                if(
+                    os.getenv("PRESIDENTIAL_DETAILS_ONLY").lower()=="true" and 
+                    not(re.search(r"[A-Z]{2}0$",key.upper()))
+                ):
+                    continue
+                state_abbreviation = re.sub(r"\d","",key).upper()
+                self.get_detail_link(
+                    base_link=os.getenv("DETAIL_LINK"),
+                    state_postal=state_abbreviation,
+                    race_id=key
                 )
+                self.get_details()
+                for detail_key, detail_item in self.details.items():
+                    rawDetailData = json.dumps(detail_item)
+                    detail_candidates = detail_item.get("candidates")
+                    len_detail_candidates = len(detail_candidates)
+                    self.upload_details(
+                        raceID=key,
+                        statePostal=state_abbreviation,
+                        reportingunitName=detail_item.get("reportingunitName"),
+                        reportingunitID=detail_item.get("reportingunitID"),
+                        pollClosingTime=detail_item.get("pollClosingTime"),
+                        lastUpdated=detail_item.get("lastUpdated"),
+
+                        candidate1ID=detail_candidates[0].get("candidateID",None) if len_detail_candidates >= 1 else None,
+                        candidate1VoteCount=detail_candidates[0].get("voteCount",None) if len_detail_candidates >= 1 else None,
+                        candidate1VotePct=detail_candidates[0].get("votePct",None) if len_detail_candidates >= 1 else None,
+
+                        candidate2ID=detail_candidates[1].get("candidateID",None) if len_detail_candidates >= 2 else None,
+                        candidate2VoteCount=detail_candidates[1].get("voteCount",None) if len_detail_candidates >= 2 else None,
+                        candidate2VotePct=detail_candidates[1].get("votePct",None) if len_detail_candidates >= 2 else None,
+
+                        candidate3ID=detail_candidates[2].get("candidateID",None) if len_detail_candidates >= 3 else None,
+                        candidate3VoteCount=detail_candidates[2].get("voteCount",None) if len_detail_candidates >= 3 else None,
+                        candidate3VotePct=detail_candidates[2].get("votePct",None) if len_detail_candidates >= 3 else None,
+
+                        rawAPDataHash=hashlib.sha3_512(rawDetailData.encode()).hexdigest()
+                    )
+        except:
+            logger.error(f"""{datetime.now().isoformat()}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
 
     def open_postgresql(self):
         self.connection_params = {
@@ -554,7 +549,7 @@ def main():
     logger.addHandler(file_handler)
     start_datetime = datetime.strptime(os.getenv("EXTRACTION_START_DATE","2050-01-01"),"%Y-%m-%d")
     current_datetime:datetime = datetime.now()
-    wait_for_extraction_date(start_datetime,end_datetime)
+    wait_for_extraction_date(start_datetime,current_datetime)
     end_datetime = datetime.strptime(os.getenv("EXTRACTION_STOP_DATE","2050-01-01"),"%Y-%m-%d")
     
     current_datetime:datetime = datetime.now()
@@ -573,7 +568,6 @@ def main():
         end = time.time()
         time.sleep(max(10,60 - (end - start)))
         current_datetime:datetime = datetime.now()
-    ap.close_postgresql()
 
 if __name__ == "__main__":
     main()
