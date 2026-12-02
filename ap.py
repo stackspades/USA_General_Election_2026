@@ -520,6 +520,11 @@ def main():
                 logger.error(f"""{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
 
         for key in ap.progress.keys():
+            if(
+                os.getenv("PRESIDENTIAL_DETAILS_ONLY").lower()=="true" and 
+                not(re.search(r"[A-Z]{2}0$",key.upper()))
+            ):
+                continue
             state_abbreviation = re.sub(r"\d","",key).upper()
             ap.get_detail_link(
                 base_link=os.getenv("DETAIL_LINK"),
