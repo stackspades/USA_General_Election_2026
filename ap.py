@@ -377,68 +377,12 @@ class AP:
                 f"{traceback.format_exc().replace('\n',' ')}"
             )
 
-    def open_postgresql(self):
-        self.connection_params = {
-                'dbname': os.getenv("DATABASE"),
-                'user': os.getenv("SQL_USERNAME"),
-                'password': os.getenv("SQL_PASSWORD"),
-                'host': os.getenv("HOST"),
-                'port': os.getenv("PORT")
-            }
-        self.connection = psycopg2.connect(**self.connection_params)
-        self.cursor = self.connection.cursor()
-
-    def rollback_postgresql(self):
-        try:
-            if self.connection and not self.connection.closed:
-                self.connection.rollback()
-        except Exception:
-            logger.error(f"POSTGRESQL ROLLBACK ERROR: {traceback.format_exc().replace('\n',' ')}")
-
-    def close_postgresql(self):
-        try:
-            self.cursor.close()
-        finally:
-            self.connection.close()
-            self.session.close()
-
-def main():
-    from logging.handlers import TimedRotatingFileHandler
-    file_handler = TimedRotatingFileHandler(
-        os.getenv("LOG_ABSOLUTE_PATH"),
-        when="midnight",
-        interval=1,
-        backupCount=90
-    )
-    logger.addHandler(file_handler)
-    start_datetime = datetime.strptime(os.getenv("EXTRACTION_START_DATE","2050-01-01"),"%Y-%m-%d")
-    current_datetime:datetime = datetime.now()
-    end_datetime = datetime.strptime(os.getenv("EXTRACTION_STOP_DATE","2050-01-01"),"%Y-%m-%d")
-    if current_datetime < start_datetime:
-        total_sleep_time:timedelta = start_datetime - current_datetime
-        total_sleep_seconds:float = total_sleep_time.total_seconds()
-        total_sleep_minutes:float = total_sleep_seconds/60
-        total_sleep_hours:float = total_sleep_minutes/60
-        total_sleep_days:float = total_sleep_hours/24
-        inner_sleep_hours:int = int((total_sleep_days - int(total_sleep_days)) * 24)
-        inner_sleep_minutes:int = int((total_sleep_hours - int(total_sleep_hours)) * 60)
-        inner_sleep_seconds:int = int((total_sleep_minutes - int(total_sleep_minutes)) * 60)
-        logger.info(f"""{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}|INFO|Process started too soon. Extraction start date is {start_datetime.strftime("%Y-%m-%d")} 00:00:00. Needs to sleep for {int(total_sleep_days)} days, {inner_sleep_hours} hours, {inner_sleep_minutes} minutes and {inner_sleep_seconds} seconds.""")
-        time.sleep(total_sleep_seconds)
-    current_datetime:datetime = datetime.now()
-    ap = AP(election_date=datetime.strptime(os.getenv("ELECTION_DATE"),"%Y-%m-%d"))
-
-    while current_datetime >= start_datetime and current_datetime < end_datetime:
-        start = time.time()
-        ap.get_metadata()
-        ap.get_progress()
-        ap.open_postgresql()
-
-        for key,item in ap.metadata.items():
+    def process_all_metadata(self):
+        for key,item in self.metadata.items():
             if "9999" in key:
                 continue
             try:
-                ap.upload_metadata(
+                self.upload_metadata(
                     raceID=item.get("raceID"),
                     eventID=item.get("eventID"),
                     raceType=item.get("raceType"),
@@ -456,7 +400,7 @@ def main():
                 )
                 candidates = item.get("candidates",{})
                 for candidate_key,candidate_value in candidates.items():
-                    ap.upload_candidates(
+                    self.upload_candidates(
                         clientID=candidate_key,
                         raceID = item.get("raceID"),
                         firstName=candidate_value.get("first","Ghost"),
@@ -466,14 +410,15 @@ def main():
             except Exception:
                 logger.error(f"""{datetime.now().isoformat()}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
 
-        for key,item in ap.progress.items():
+    def process_all_progress(self):
+        for key,item in self.progress.items():
             if "9999" in key:
                 continue
             try:
                 rawData = json.dumps(item)
                 candidates = item.get("candidates",[])
                 len_candidates = len(candidates)
-                ap.upload_progress(
+                self.upload_progress(
                     raceID=item.get("raceID"),
                     statePostal=item.get("statePostal"),
                     stateName=item.get("stateName"),
@@ -519,24 +464,25 @@ def main():
             except Exception:
                 logger.error(f"""{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
 
-        for key in ap.progress.keys():
+    def process_all_details(self):
+        for key in self.progress.keys():
             if(
                 os.getenv("PRESIDENTIAL_DETAILS_ONLY").lower()=="true" and 
                 not(re.search(r"[A-Z]{2}0$",key.upper()))
             ):
                 continue
             state_abbreviation = re.sub(r"\d","",key).upper()
-            ap.get_detail_link(
+            self.get_detail_link(
                 base_link=os.getenv("DETAIL_LINK"),
                 state_postal=state_abbreviation,
                 race_id=key
             )
-            ap.get_details()
-            for detail_key, detail_item in ap.details.items():
+            self.get_details()
+            for detail_key, detail_item in self.details.items():
                 rawDetailData = json.dumps(detail_item)
                 detail_candidates = detail_item.get("candidates")
                 len_detail_candidates = len(detail_candidates)
-                ap.upload_details(
+                self.upload_details(
                     raceID=key,
                     statePostal=state_abbreviation,
                     reportingunitName=detail_item.get("reportingunitName"),
@@ -559,6 +505,69 @@ def main():
                     rawAPDataHash=hashlib.sha3_512(rawDetailData.encode()).hexdigest()
                 )
 
+    def open_postgresql(self):
+        self.connection_params = {
+                'dbname': os.getenv("DATABASE"),
+                'user': os.getenv("SQL_USERNAME"),
+                'password': os.getenv("SQL_PASSWORD"),
+                'host': os.getenv("HOST"),
+                'port': os.getenv("PORT")
+            }
+        self.connection = psycopg2.connect(**self.connection_params)
+        self.cursor = self.connection.cursor()
+
+    def rollback_postgresql(self):
+        try:
+            if self.connection and not self.connection.closed:
+                self.connection.rollback()
+        except Exception:
+            logger.error(f"POSTGRESQL ROLLBACK ERROR: {traceback.format_exc().replace('\n',' ')}")
+
+    def close_postgresql(self):
+        try:
+            self.cursor.close()
+        finally:
+            self.connection.close()
+            self.session.close()
+
+def wait_for_extraction_date(start_datetime:datetime,current_datetime:datetime):
+    if current_datetime < start_datetime:
+        total_sleep_time:timedelta = start_datetime - current_datetime
+        total_sleep_seconds:float = total_sleep_time.total_seconds()
+        total_sleep_minutes:float = total_sleep_seconds/60
+        total_sleep_hours:float = total_sleep_minutes/60
+        total_sleep_days:float = total_sleep_hours/24
+        inner_sleep_hours:int = int((total_sleep_days - int(total_sleep_days)) * 24)
+        inner_sleep_minutes:int = int((total_sleep_hours - int(total_sleep_hours)) * 60)
+        inner_sleep_seconds:int = int((total_sleep_minutes - int(total_sleep_minutes)) * 60)
+        logger.info(f"""{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}|INFO|Process started too soon. Extraction start date is {start_datetime.strftime("%Y-%m-%d")} 00:00:00. Needs to sleep for {int(total_sleep_days)} days, {inner_sleep_hours} hours, {inner_sleep_minutes} minutes and {inner_sleep_seconds} seconds.""")
+        time.sleep(total_sleep_seconds)
+
+def main():
+    from logging.handlers import TimedRotatingFileHandler
+    file_handler = TimedRotatingFileHandler(
+        os.getenv("LOG_ABSOLUTE_PATH"),
+        when="midnight",
+        interval=1,
+        backupCount=90
+    )
+    logger.addHandler(file_handler)
+    start_datetime = datetime.strptime(os.getenv("EXTRACTION_START_DATE","2050-01-01"),"%Y-%m-%d")
+    current_datetime:datetime = datetime.now()
+    wait_for_extraction_date(start_datetime,end_datetime)
+    end_datetime = datetime.strptime(os.getenv("EXTRACTION_STOP_DATE","2050-01-01"),"%Y-%m-%d")
+    
+    current_datetime:datetime = datetime.now()
+    ap = AP(election_date=datetime.strptime(os.getenv("ELECTION_DATE"),"%Y-%m-%d"))
+
+    while current_datetime >= start_datetime and current_datetime < end_datetime:
+        start = time.time()
+        ap.get_metadata()
+        ap.get_progress()
+        ap.open_postgresql()
+        ap.process_all_metadata()
+        ap.process_all_progress()
+        ap.process_all_details()
         ap.close_postgresql()
         logger.info(f"""{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}|INFO|Election data successfully updated""")
         end = time.time()
