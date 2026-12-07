@@ -1,5 +1,6 @@
 import os
 import re
+import gzip
 import time
 import json
 import logging
@@ -270,6 +271,28 @@ class AP:
             self.rollback_postgresql()
             logger.error(f"""{datetime.now().isoformat()}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
 
+    def upload_raw_data(self,**kwargs):
+        try:
+            self.cursor.execute(
+                f"""
+                CALL {os.getenv("RAWDATA_SP","").replace("\\","")}(
+                    %s::varchar,
+                    %s::bytea,
+                    %s::varchar
+                )
+                """,
+                (
+                    kwargs.get("dataType"),
+                    kwargs.get("dataCompressedBytes"),
+                    kwargs.get("dataSha256Hash")
+                )
+            )
+
+            self.connection.commit()
+        except Exception as e:
+            self.rollback_postgresql()
+            logger.error(f"""{datetime.now().isoformat()}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
+
     def get_metadata(self):
         try:
             r = self.session.get(
@@ -410,6 +433,8 @@ class AP:
                 rawData = json.dumps(item)
                 candidates = item.get("candidates",[])
                 len_candidates = len(candidates)
+                raw_encoded_details = rawData.encode()
+                rawHashedData = hashlib.sha3_256(raw_encoded_details).hexdigest()
                 self.upload_progress(
                     raceID=item.get("raceID"),
                     statePostal=item.get("statePostal"),
@@ -453,6 +478,11 @@ class AP:
 
                     rawAPDataHash=hashlib.sha3_256(rawData.encode()).hexdigest()
                 )
+                self.upload_raw_data(
+                    dataType="Detail",
+                    dataCompressedBytes=gzip.compress(raw_encoded_details),
+                    dataSha256Hash=rawHashedData
+                )
             except Exception:
                 logger.error(f"""{datetime.now().isoformat()}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
 
@@ -475,6 +505,8 @@ class AP:
                     rawDetailData = json.dumps(detail_item)
                     detail_candidates = detail_item.get("candidates")
                     len_detail_candidates = len(detail_candidates)
+                    raw_encoded_details = rawDetailData.encode()
+                    rawHashedData = hashlib.sha3_256(raw_encoded_details).hexdigest()
                     self.upload_details(
                         raceID=key,
                         statePostal=state_abbreviation,
@@ -495,7 +527,12 @@ class AP:
                         candidate3VoteCount=detail_candidates[2].get("voteCount",None) if len_detail_candidates >= 3 else None,
                         candidate3VotePct=detail_candidates[2].get("votePct",None) if len_detail_candidates >= 3 else None,
 
-                        rawAPDataHash=hashlib.sha3_256(rawDetailData.encode()).hexdigest()
+                        rawAPDataHash=rawHashedData
+                    )
+                    self.upload_raw_data(
+                        dataType="Detail",
+                        dataCompressedBytes=gzip.compress(raw_encoded_details),
+                        dataSha256Hash=rawHashedData
                     )
         except:
             logger.error(f"""{datetime.now().isoformat()}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
