@@ -281,7 +281,7 @@ class AP:
                 retry_after = r.headers.get("Retry-After")
 
                 logger.warning(
-                    f"{datetime.now().isoformat()}|"
+                    f"{datetime.now().isoformat()}|WARNING"
                     f"AP returned 429|Retry-After={retry_after}"
                 )
                 return
@@ -349,7 +349,7 @@ class AP:
                 retry_after = r.headers.get("Retry-After")
 
                 logger.warning(
-                    f"{datetime.now().isoformat()}|"
+                    f"{datetime.now().isoformat()}|WARNING"
                     f"AP returned 429|Retry-After={retry_after}"
                 )
                 return
@@ -451,7 +451,7 @@ class AP:
                     candidate3EarlyVoteTotal=candidates[2].get("advanceTotal",None) if len_candidates >= 3 else None,
                     candidate3VotePct=candidates[2].get("votePct",None) if len_candidates >= 3 else None,
 
-                    rawAPDataHash=hashlib.sha3_512(rawData.encode()).hexdigest()
+                    rawAPDataHash=hashlib.sha3_256(rawData.encode()).hexdigest()
                 )
             except Exception:
                 logger.error(f"""{datetime.now().isoformat()}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
@@ -495,7 +495,7 @@ class AP:
                         candidate3VoteCount=detail_candidates[2].get("voteCount",None) if len_detail_candidates >= 3 else None,
                         candidate3VotePct=detail_candidates[2].get("votePct",None) if len_detail_candidates >= 3 else None,
 
-                        rawAPDataHash=hashlib.sha3_512(rawDetailData.encode()).hexdigest()
+                        rawAPDataHash=hashlib.sha3_256(rawDetailData.encode()).hexdigest()
                     )
         except:
             logger.error(f"""{datetime.now().isoformat()}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
@@ -516,7 +516,7 @@ class AP:
             if self.connection and not self.connection.closed:
                 self.connection.rollback()
         except Exception:
-            logger.error(f"POSTGRESQL ROLLBACK ERROR: {traceback.format_exc().replace('\n',' ')}")
+            logger.error(f"{datetime.now().isoformat()}|ERROR|POSTGRESQL ROLLBACK ERROR: {traceback.format_exc().replace('\n',' ')}")
 
     def close_postgresql(self):
         try:
@@ -535,7 +535,7 @@ def wait_for_extraction_date(start_datetime:datetime,current_datetime:datetime):
         inner_sleep_hours:int = int((total_sleep_days - int(total_sleep_days)) * 24)
         inner_sleep_minutes:int = int((total_sleep_hours - int(total_sleep_hours)) * 60)
         inner_sleep_seconds:int = int((total_sleep_minutes - int(total_sleep_minutes)) * 60)
-        logger.info(f"""{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}|INFO|Process started too soon. Extraction start date is {start_datetime.strftime("%Y-%m-%d")} 00:00:00. Needs to sleep for {int(total_sleep_days)} days, {inner_sleep_hours} hours, {inner_sleep_minutes} minutes and {inner_sleep_seconds} seconds.""")
+        logger.info(f"""{datetime.now().isoformat()}|INFO|Process started too soon. Extraction start date is {start_datetime.strftime("%Y-%m-%d")} 00:00:00. Needs to sleep for {int(total_sleep_days)} days, {inner_sleep_hours} hours, {inner_sleep_minutes} minutes and {inner_sleep_seconds} seconds.""")
         time.sleep(total_sleep_seconds)
 
 def main():
@@ -564,7 +564,7 @@ def main():
         ap.process_all_progress()
         ap.process_all_details()
         ap.close_postgresql()
-        logger.info(f"""{datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")}|INFO|Election data successfully updated""")
+        logger.info(f"""{datetime.now().isoformat()}|INFO|Election data successfully updated""")
         end = time.time()
         time.sleep(max(10,60 - (end - start)))
         current_datetime:datetime = datetime.now()
