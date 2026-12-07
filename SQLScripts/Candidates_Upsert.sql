@@ -10,7 +10,7 @@ DECLARE
 	v_ID bigint;
 	v_Now timestamp;
 BEGIN
-	v_Now := NOW();
+	v_NOW := NOW() AT TIME ZONE 'UTC';
 	SELECT "ID" INTO v_ID
 		FROM public."Candidates" AS c
 		WHERE 

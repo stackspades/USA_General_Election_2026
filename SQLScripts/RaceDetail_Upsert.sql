@@ -22,7 +22,7 @@ DECLARE
 	v_Now TIMESTAMP;
 
 BEGIN
-	v_Now := NOW();
+	v_NOW := NOW() AT TIME ZONE 'UTC';
 	SELECT "RaceDetail_ID" INTO v_ID
 		FROM public."RaceDetail"
 		WHERE
@@ -77,27 +77,7 @@ BEGIN
 			"p_Candidate3VotePct", 
 			"p_ApDataHASH", 
 			v_Now
-		);	
-	ELSE
-		UPDATE public."RaceDetail" AS r
-			SET 
-				"RaceID"=COALESCE("p_RaceID",r."RaceID"), 
-				"StatePostal"=COALESCE("p_StatePostal",r."StatePostal"), 
-				"ReportingUnitName"=COALESCE("p_ReportingUnitName",r."ReportingUnitName"), 
-				"ReportingUnitID"=COALESCE("p_ReportingUnitID",r."ReportingUnitID"), 
-				"PollClosingTime"=COALESCE("p_PollClosingTime",r."PollClosingTime"), 
-				"LastUpdated"=COALESCE("p_LastUpdated",r."LastUpdated"), 
-				"Candidate1ID"=COALESCE("p_Candidate1ID",r."Candidate1ID"), 
-				"Candidate1VoteCount"=COALESCE("p_Candidate1VoteCount",r."Candidate1VoteCount"), 
-				"Candidate1VotePct"=COALESCE("p_Candidate1VotePct",r."Candidate1VotePct"), 
-				"Candidate2ID"=COALESCE("p_Candidate2ID",r."Candidate2ID"), 
-				"Candidate2VoteCount"=COALESCE("p_Candidate2VoteCount",r."Candidate2VoteCount"), 
-				"Candidate2VotePct"=COALESCE("p_Candidate2VotePct",r."Candidate2VotePct"), 
-				"Candidate3ID"=COALESCE("p_Candidate3ID",r."Candidate3ID"), 
-				"Candidate3VoteCount"=COALESCE("p_Candidate3VoteCount",r."Candidate3VoteCount"), 
-				"Candidate3VotePct"=COALESCE("p_Candidate3VotePct",r."Candidate3VotePct"), 
-				"DateUploaded"=v_Now
-			WHERE r."RaceDetail_ID"=v_ID;
+		);
 	END IF;
 END;
 $BODY$;

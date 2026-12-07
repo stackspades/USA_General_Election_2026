@@ -19,7 +19,7 @@ DECLARE
 	v_ID integer; 
 	v_NOW timestamp;
 BEGIN
-	v_NOW := NOW();
+	v_NOW := NOW() AT TIME ZONE 'UTC';
 	SELECT "ID" INTO v_ID
 		FROM public."RaceMetadata"
 		WHERE
