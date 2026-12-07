@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS public."RaceDetail"
     "ReportingUnitName" character varying(100) COLLATE pg_catalog."default" NOT NULL,
     "ReportingUnitID" character varying(20) COLLATE pg_catalog."default" NOT NULL,
     "PollClosingTime" timestamp with time zone NOT NULL,
-    "LastUpdated" timestamp without time zone NOT NULL,
+    "LastUpdated" timestamp with time zone NOT NULL,
     "Candidate1ID" character varying(10) COLLATE pg_catalog."default" NOT NULL,
     "Candidate1VoteCount" integer,
     "Candidate1VotePct" double precision,
@@ -57,48 +57,48 @@ ALTER TABLE IF EXISTS public."RaceDetail"
 
 ALTER TABLE IF EXISTS public."RaceDetail"
     ALTER COLUMN "LastUpdated"
-    SET (pg_attver=4227644720);
+    SET (pg_attver=25606973984);
 
 ALTER TABLE IF EXISTS public."RaceDetail"
     ALTER COLUMN "Candidate1ID"
-    SET (pg_attver=4227644720);
+    SET (pg_attver=25606973984);
 
 ALTER TABLE IF EXISTS public."RaceDetail"
     ALTER COLUMN "Candidate1VoteCount"
-    SET (pg_attver=4227644720);
+    SET (pg_attver=25606973984);
 
 ALTER TABLE IF EXISTS public."RaceDetail"
     ALTER COLUMN "Candidate1VotePct"
-    SET (pg_attver=4227644720);
+    SET (pg_attver=25606973984);
 
 ALTER TABLE IF EXISTS public."RaceDetail"
     ALTER COLUMN "Candidate2ID"
-    SET (pg_attver=4227644720);
+    SET (pg_attver=25606973984);
 
 ALTER TABLE IF EXISTS public."RaceDetail"
     ALTER COLUMN "Candidate2VoteCount"
-    SET (pg_attver=4227644720);
+    SET (pg_attver=25606973984);
 
 ALTER TABLE IF EXISTS public."RaceDetail"
     ALTER COLUMN "Candidate2VotePct"
-    SET (pg_attver=4227644720);
+    SET (pg_attver=25606973984);
 
 ALTER TABLE IF EXISTS public."RaceDetail"
     ALTER COLUMN "Candidate3ID"
-    SET (pg_attver=4227644720);
+    SET (pg_attver=25606973984);
 
 ALTER TABLE IF EXISTS public."RaceDetail"
     ALTER COLUMN "Candidate3VoteCount"
-    SET (pg_attver=4227644720);
+    SET (pg_attver=25606973984);
 
 ALTER TABLE IF EXISTS public."RaceDetail"
     ALTER COLUMN "Candidate3VotePct"
-    SET (pg_attver=4227644720);
+    SET (pg_attver=25606973984);
 
 ALTER TABLE IF EXISTS public."RaceDetail"
     ALTER COLUMN "ApDataHASH"
-    SET (pg_attver=4227644720);
+    SET (pg_attver=25606973984);
 
 ALTER TABLE IF EXISTS public."RaceDetail"
     ALTER COLUMN "DateUploaded"
-    SET (pg_attver=4236728320);
+    SET (pg_attver=25606973984);

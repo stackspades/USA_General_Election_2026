@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS public."RaceProgress"
     "ReportingUnitLevel" integer NOT NULL,
     "PollClosingTime" timestamp without time zone NOT NULL,
     "Level" character varying(100) COLLATE pg_catalog."default" NOT NULL,
-    "LastUpdated" timestamp without time zone NOT NULL,
+    "LastUpdated" timestamp with time zone NOT NULL,
     "PrecinctsReported" integer,
     "TotalPrecincts" integer,
     "EstimatedElectionVotePct" double precision,
@@ -96,116 +96,116 @@ ALTER TABLE IF EXISTS public."RaceProgress"
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "LastUpdated"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "PrecinctsReported"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "TotalPrecincts"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "EstimatedElectionVotePct"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "VoteResultsType"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_1_ID"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_1_VoteCount"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_1_ElectionDayInPersonVotes"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_1_EarlyInPersonVotes"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_1_MailInVotes"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_1_EarlyVoteTotal"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_1_VotePct"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_1_Winner"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_2_ID"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_2_VoteCount"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_2_ElectionDayInPersonVotes"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_2_EarlyInPersonVotes"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_2_MailInVotes"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_2_EarlyVoteTotal"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_2_VotePct"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_3_ID"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_3_VoteCount"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_3_ElectionDayInPersonVotes"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_3_EarlyInPersonVotes"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_3_MailInVotes"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_3_EarlyVoteTotal"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "Candidate_3_VotePct"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "RAW_AP_DATA_HASH"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
 
 ALTER TABLE IF EXISTS public."RaceProgress"
     ALTER COLUMN "DateUploaded"
-    SET (pg_attver=38229512);
+    SET (pg_attver=25566499568);
