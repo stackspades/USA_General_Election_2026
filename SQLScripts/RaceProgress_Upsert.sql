@@ -40,10 +40,10 @@ LANGUAGE 'plpgsql'
 AS $BODY$
 DECLARE 
 	v_ID integer;
-	v_Now Timestamp;
+	v_Now Timestamptz;
 
 BEGIN
-	v_Now := NOW() AT TIME ZONE 'UTC';
+	v_Now := NOW();
 	SELECT "ID" INTO v_ID
 		FROM public."RaceProgress"
 		WHERE

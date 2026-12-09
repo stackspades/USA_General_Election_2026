@@ -19,10 +19,10 @@ LANGUAGE 'plpgsql'
 AS $BODY$
 DECLARE 
 	v_ID BIGINT;
-	v_Now TIMESTAMP;
+	v_Now TIMESTAMPTZ;
 
 BEGIN
-	v_NOW := NOW() AT TIME ZONE 'UTC';
+	v_NOW := NOW();
 	SELECT "RaceDetail_ID" INTO v_ID
 		FROM public."RaceDetail"
 		WHERE
@@ -83,4 +83,3 @@ END;
 $BODY$;
 ALTER PROCEDURE public."RaceDetail_Upsert"(character varying, character varying, character varying, character varying, timestamp without time zone, timestamp without time zone, character varying, integer, double precision, character varying, integer, double precision, character varying, integer, double precision, character varying)
     OWNER TO postgres;
-

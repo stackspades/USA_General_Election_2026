@@ -17,9 +17,9 @@ LANGUAGE 'plpgsql'
 AS $BODY$
 DECLARE 
 	v_ID integer; 
-	v_NOW timestamp;
+	v_NOW timestamptz;
 BEGIN
-	v_NOW := NOW() AT TIME ZONE 'UTC';
+	v_NOW := NOW();
 	SELECT "ID" INTO v_ID
 		FROM public."RaceMetadata"
 		WHERE
@@ -85,7 +85,3 @@ END
 $BODY$;
 ALTER PROCEDURE public."RaceMetadata_Upsert"(character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, date, character varying, boolean, integer, integer, integer)
     OWNER TO postgres;
-
-GRANT EXECUTE ON PROCEDURE public."RaceMetadata_Upsert"(character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, date, character varying, boolean, integer, integer, integer) TO mpowers, postgres WITH GRANT OPTION;
-
-REVOKE ALL ON PROCEDURE public."RaceMetadata_Upsert"(character varying, character varying, character varying, character varying, character varying, character varying, character varying, character varying, date, character varying, boolean, integer, integer, integer) FROM PUBLIC;

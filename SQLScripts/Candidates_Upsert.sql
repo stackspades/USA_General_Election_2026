@@ -8,9 +8,9 @@ LANGUAGE 'plpgsql'
 AS $BODY$
 DECLARE 
 	v_ID bigint;
-	v_Now timestamp;
+	v_Now timestamptz;
 BEGIN
-	v_NOW := NOW() AT TIME ZONE 'UTC';
+	v_NOW := NOW();
 	SELECT "ID" INTO v_ID
 		FROM public."Candidates" AS c
 		WHERE 
@@ -51,8 +51,3 @@ END;
 $BODY$;
 ALTER PROCEDURE public."Candidates_Upsert"(character varying, character varying, character varying, character varying, character varying)
     OWNER TO postgres;
-
-GRANT EXECUTE ON PROCEDURE public."Candidates_Upsert"(character varying, character varying, character varying, character varying, character varying) TO PUBLIC;
-
-GRANT EXECUTE ON PROCEDURE public."Candidates_Upsert"(character varying, character varying, character varying, character varying, character varying) TO mpowers, postgres WITH GRANT OPTION;
-

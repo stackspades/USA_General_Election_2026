@@ -1,6 +1,5 @@
 import os
 import re
-import gzip
 import time
 import json
 import logging
@@ -277,14 +276,14 @@ class AP:
                 f"""
                 CALL {os.getenv("RAWDATA_SP","").replace("\\","")}(
                     %s::varchar,
-                    %s::bytea,
+                    %s::json,
                     %s::varchar
                 )
                 """,
                 (
                     kwargs.get("dataType"),
-                    kwargs.get("dataCompressedBytes"),
-                    kwargs.get("dataSha256Hash")
+                    kwargs.get("rawData"),
+                    kwargs.get("rawDataHash")
                 )
             )
 
@@ -476,12 +475,12 @@ class AP:
                     candidate3EarlyVoteTotal=candidates[2].get("advanceTotal",None) if len_candidates >= 3 else None,
                     candidate3VotePct=candidates[2].get("votePct",None) if len_candidates >= 3 else None,
 
-                    rawAPDataHash=hashlib.sha3_256(rawData.encode()).hexdigest()
+                    rawAPDataHash=rawHashedData
                 )
                 self.upload_raw_data(
-                    dataType="Detail",
-                    dataCompressedBytes=gzip.compress(raw_encoded_details),
-                    dataSha256Hash=rawHashedData
+                    dataType="Progress",
+                    rawData=rawData,
+                    rawDataHash=rawHashedData
                 )
             except Exception:
                 logger.error(f"""{datetime.now().isoformat()}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
@@ -531,8 +530,8 @@ class AP:
                     )
                     self.upload_raw_data(
                         dataType="Detail",
-                        dataCompressedBytes=gzip.compress(raw_encoded_details),
-                        dataSha256Hash=rawHashedData
+                        rawData=rawDetailData,
+                        rawDataHash=rawHashedData
                     )
         except:
             logger.error(f"""{datetime.now().isoformat()}|ERROR|{traceback.format_exc().replace('\n',' ')}""")
