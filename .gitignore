@@ -221,3 +221,6 @@ __marimo__/
 
 RaceDetail.*
 RaceProgress.*
+*.csv
+*.json
+*.xml
